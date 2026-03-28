@@ -56,6 +56,7 @@ async function register() {
 async function main() {
 	await readFolder();
 	await register();
+  process.exit(0);
 }
 
 main();

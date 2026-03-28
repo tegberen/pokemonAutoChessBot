@@ -2,7 +2,7 @@ import { SlashCommandBuilder } from 'discord.js';
 
 export const data = new SlashCommandBuilder()
   .setName('prayer')
-  .setDescription('me olmec, you curse ritual');
+  .setDescription('me olmec, you praying');
 
 export async function execute(interaction: any) {
   await interaction.reply({
