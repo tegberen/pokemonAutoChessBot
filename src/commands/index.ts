@@ -13,8 +13,6 @@ import * as rave from "./fun/rave";
 import { commands as funReplies } from "./fun/replies";
 import * as scooby from "./fun/scooby";
 import * as vote from "./fun/vote";
-import * as contribution from "./info/contribution";
-import { commands as infoReplies } from "./info/replies";
 
 export const commands: Command[] = [
 	birdwatch,
@@ -29,8 +27,6 @@ export const commands: Command[] = [
 	rave,
 	scooby,
 	vote,
-	contribution,
 	focus,
 	...funReplies,
-	...infoReplies,
 ];

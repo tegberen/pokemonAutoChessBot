@@ -24,8 +24,6 @@
   "dependencies": {
     "discord.js": "^14.29.0",
     "dotenv": "^17.4.2",
-    "graphql": "^16.16.0",
-    "graphql-request": "^7.4.0",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
