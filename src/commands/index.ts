@@ -11,7 +11,6 @@ import * as meta from "./fun/meta";
 import * as oracle from "./fun/oracle";
 import * as rave from "./fun/rave";
 import { commands as funReplies } from "./fun/replies";
-import * as scooby from "./fun/scooby";
 import * as vote from "./fun/vote";
 
 export const commands: Command[] = [
@@ -25,7 +24,6 @@ export const commands: Command[] = [
 	meta,
 	oracle,
 	rave,
-	scooby,
 	vote,
 	focus,
 	...funReplies,
