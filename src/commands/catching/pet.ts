@@ -16,9 +16,9 @@ import {
 	waterBuffaloBreeds,
 } from "../../data/pets";
 import { replyWithPicture, replyWithShinyCatch } from "../../lib/catching";
+import { getPetWeightRange } from "../../lib/petWeights";
 import { pick, randomInt } from "../../lib/random";
 import { fetchJson } from "../../lib/web";
-import { getPetWeightRange } from "../../lib/weights/pet";
 
 const WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php?action=query";
 

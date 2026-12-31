@@ -12,7 +12,7 @@ import {
 	sheepBreeds,
 	turkeyBreeds,
 	waterBuffaloBreeds,
-} from "../../data/pets";
+} from "../data/pets";
 
 const petWeightMap: Record<string, { min: number; max: number }> = {
 	catBreeds: { min: 3, max: 8 }, // small cats

@@ -5,8 +5,8 @@ import {
 	replyWithPicture,
 	replyWithShinyCatch,
 } from "../../lib/catching";
-import { pick, randomWeight } from "../../lib/random";
-import { getWildlifeWeightRange } from "../../lib/weights/explore";
+import { pick, randomInt } from "../../lib/random";
+import { formatWeight, wildlifeWeightRange } from "../../lib/weights";
 
 export const data = new SlashCommandBuilder()
 	.setName("explore")
@@ -25,14 +25,15 @@ export async function execute(interaction: any) {
 		}
 
 		const animal = pick(exploreList);
-		const weight = randomWeight(getWildlifeWeightRange(animal), 2);
+		const range = wildlifeWeightRange(animal);
+		const weight = formatWeight(randomInt(range.min, range.max));
 		const photo = await findAnimalPhoto(animal);
-		const fallback = `You explored the wilderness and found a ${animal}, it weighs ${weight}kg`;
+		const fallback = `You explored the wilderness and found a ${animal}, it weighs ${weight}`;
 		if (!photo) return await interaction.editReply(fallback);
 
 		const embed = new EmbedBuilder()
 			.setTitle(`You explored the wilderness and found a ${animal}`)
-			.setDescription(`It weighs ${weight}kg`);
+			.setDescription(`It weighs ${weight}`);
 		return await replyWithPicture(
 			interaction,
 			embed,

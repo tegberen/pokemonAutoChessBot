@@ -13,8 +13,8 @@ import {
 	replyWithShinyCatch,
 	replyWithTreasure,
 } from "../../lib/catching";
-import { pick, randomInt, randomWeight } from "../../lib/random";
-import { getFishWeightRange } from "../../lib/weights/fish";
+import { pick, randomInt } from "../../lib/random";
+import { fishWeightRange, formatWeight } from "../../lib/weights";
 
 export const data = new SlashCommandBuilder()
 	.setName("fish")
@@ -40,14 +40,15 @@ export async function execute(interaction: any) {
 		const animal = pick(
 			Math.random() < DLC_CATCH_RATE ? dlcFishList : fishList,
 		);
-		const weight = randomWeight(getFishWeightRange(animal));
+		const range = fishWeightRange(animal);
+		const weight = formatWeight(randomInt(range.min, range.max));
 		const photo = await findAnimalPhoto(animal);
-		const fallback = `You legally and ethically caught a ${animal}, it weighs ${weight}kg`;
+		const fallback = `You legally and ethically caught a ${animal}, it weighs ${weight}`;
 		if (!photo) return await interaction.editReply(fallback);
 
 		const embed = new EmbedBuilder()
 			.setTitle(`You legally and ethically caught a ${animal}`)
-			.setDescription(`It weighs ${weight}kg`);
+			.setDescription(`It weighs ${weight}`);
 		return await replyWithPicture(
 			interaction,
 			embed,

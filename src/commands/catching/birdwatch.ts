@@ -11,8 +11,8 @@ import {
 	replyWithPicture,
 	replyWithShinyCatch,
 } from "../../lib/catching";
-import { pick, randomWeight } from "../../lib/random";
-import { getBirdWeightRange } from "../../lib/weights/bird";
+import { pick, randomInt } from "../../lib/random";
+import { birdWeightRange, formatWeight } from "../../lib/weights";
 
 export const data = new SlashCommandBuilder()
 	.setName("birdwatch")
@@ -34,14 +34,15 @@ export async function execute(interaction: any) {
 		}
 
 		const animal = pick(birdList);
-		const weight = randomWeight(getBirdWeightRange(animal));
+		const range = birdWeightRange(animal);
+		const weight = formatWeight(randomInt(range.min, range.max));
 		const photo = await findAnimalPhoto(animal);
-		const fallback = `You went birdwatching and saw a ${animal}, it weighs ${weight}g`;
+		const fallback = `You went birdwatching and saw a ${animal}, it weighs ${weight}`;
 		if (!photo) return await interaction.editReply(fallback);
 
 		const embed = new EmbedBuilder()
 			.setTitle(`You went birdwatching and saw a ${animal}`)
-			.setDescription(`It weighs ${weight}g`);
+			.setDescription(`It weighs ${weight}`);
 		return await replyWithPicture(
 			interaction,
 			embed,

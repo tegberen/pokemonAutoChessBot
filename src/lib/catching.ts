@@ -1,8 +1,9 @@
 import { AttachmentBuilder, EmbedBuilder, type Guild } from "discord.js";
 import { useServerEmojis } from "./emoji";
 import { fetchPokemon } from "./pokeapi";
-import { pick, randomInt } from "./random";
+import { pick } from "./random";
 import { fetchImage, fetchJson } from "./web";
+import { formatWeight } from "./weights";
 
 export async function replyWithShinyCatch(
 	interaction: any,
@@ -10,11 +11,10 @@ export async function replyWithShinyCatch(
 	suffix = "",
 ) {
 	const pokemonId = pick(pokemonIds);
-	const weight = randomInt(1, 1000);
 	const pokemon = await fetchPokemon(pokemonId);
 
 	const content = useServerEmojis(
-		`Super rare mythical pull. You caught a shiny ${pokemon.name}! It weighs ${weight}kg${suffix}`,
+		`Super rare mythical pull. You caught a shiny ${pokemon.name}! It weighs ${formatWeight(pokemon.weight * 1000)}${suffix}`,
 		interaction.guild as Guild | null,
 	);
 	return interaction.editReply(
