@@ -52,10 +52,11 @@ client
 	.then(() => console.log("Logged in!"))
 	.catch((error) => console.error("Could not log in:", error));
 
-// answers the host's health check
-http
-	.createServer((_, response) => {
-		response.writeHead(200, { "Content-Type": "text/plain" });
-		response.end("Discord bot works?!");
-	})
-	.listen(port, () => console.log(` ... running on port ${port}`));
+if (port) {
+	http
+		.createServer((_, response) => {
+			response.writeHead(200, { "Content-Type": "text/plain" });
+			response.end("Discord bot works?!");
+		})
+		.listen(port, () => console.log(` ... running on port ${port}`));
+}
