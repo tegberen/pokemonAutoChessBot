@@ -6,7 +6,6 @@ interface PokeApiPokemon {
 	sprites: {
 		other: {
 			"official-artwork": {
-				front_default: string | null;
 				front_shiny: string | null;
 			};
 		};
@@ -21,7 +20,6 @@ export async function fetchPokemon(id: number) {
 	return {
 		name: pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1),
 		weight: pokemon.weight / 10,
-		image: artwork.front_default,
 		shinyImage: artwork.front_shiny,
 	};
 }

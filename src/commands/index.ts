@@ -5,7 +5,6 @@ import * as explore from "./catching/explore";
 import * as fish from "./catching/fish";
 import * as flower from "./catching/flower";
 import * as pet from "./catching/pet";
-import * as focus from "./focus";
 import * as curry from "./fun/curry";
 import * as meta from "./fun/meta";
 import * as oracle from "./fun/oracle";
@@ -25,6 +24,5 @@ export const commands: Command[] = [
 	oracle,
 	rave,
 	vote,
-	focus,
 	...funReplies,
 ];

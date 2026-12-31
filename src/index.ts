@@ -1,8 +1,6 @@
-import http from "node:http";
 import { Client, Events, GatewayIntentBits, MessageFlags } from "discord.js";
 import { commands } from "./commands";
-import { botToken, port } from "./config";
-import { cleanupFocusModeSessions } from "./discord/focusCleanup";
+import { botToken } from "./config";
 
 process.on("unhandledRejection", (error) => {
 	console.error("Unhandled rejection:", error);
@@ -11,17 +9,14 @@ process.on("unhandledRejection", (error) => {
 const client = new Client({
 	// user input is echoed back by some commands: never ping roles or everyone
 	allowedMentions: { parse: ["users"] },
-	intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+	intents: [GatewayIntentBits.Guilds],
 });
 
 const commandsByName = new Map(
 	commands.map((command) => [command.data.name, command]),
 );
 
-client.once(Events.ClientReady, async () => {
-	console.log("Ready!");
-	await cleanupFocusModeSessions(client);
-});
+client.once(Events.ClientReady, () => console.log("Ready!"));
 
 client.on(Events.InteractionCreate, async (interaction) => {
 	if (!interaction.isChatInputCommand()) return;
@@ -51,12 +46,3 @@ client
 	.login(botToken)
 	.then(() => console.log("Logged in!"))
 	.catch((error) => console.error("Could not log in:", error));
-
-if (port) {
-	http
-		.createServer((_, response) => {
-			response.writeHead(200, { "Content-Type": "text/plain" });
-			response.end("Discord bot works?!");
-		})
-		.listen(port, () => console.log(` ... running on port ${port}`));
-}
