@@ -7,7 +7,7 @@
     "start": "node ./build/index.js",
     "dev": "tsx watch src/index.ts",
     "build": "npm run clean && npm run ts-build && npm run deploy-commands",
-    "clean": "rimraf ./build",
+    "clean": "node -e \"fs.rmSync('build',{recursive:true,force:true})\"",
     "ts-build": "tsc",
     "deploy-commands": "node ./build/deploy-commands.js"
   },
@@ -26,7 +26,6 @@
     "dotenv": "^17.4.2",
     "graphql": "^16.16.0",
     "graphql-request": "^7.4.0",
-    "mongoose": "^9.14.2",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
