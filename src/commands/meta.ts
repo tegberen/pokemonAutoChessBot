@@ -5,11 +5,36 @@ export const data = new SlashCommandBuilder()
 	.setDescription("What is meta right now?");
 
 const synergies = [
-  "normal", "grass", "fire", "water", "electric", "fighting", 
-  "psychic", "dark", "steel", "ground", "poison", "dragon", 
-  "field", "monster", "human", "aquatic", "bug", "flying", 
-  "flora", "rock", "ghost", "fairy", "ice", "fossil", "sound", 
-  "artificial", "light", "wild", "baby", "amorphous"
+	"normal",
+	"grass",
+	"fire",
+	"water",
+	"electric",
+	"fighting",
+	"psychic",
+	"dark",
+	"steel",
+	"ground",
+	"poison",
+	"dragon",
+	"field",
+	"monster",
+	"human",
+	"aquatic",
+	"bug",
+	"flying",
+	"flora",
+	"rock",
+	"ghost",
+	"fairy",
+	"ice",
+	"fossil",
+	"sound",
+	"artificial",
+	"light",
+	"wild",
+	"baby",
+	"amorphous",
 ];
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -25,7 +50,7 @@ const pickTwo = (arr) => {
 
 export async function execute(interaction) {
 	const [randomType1, randomType2] = pickTwo(synergies);
-	
+
 	const variations = [
 		`The current meta is all about ${randomType1}`,
 		`${randomType1} is the new meta`,
@@ -40,7 +65,6 @@ export async function execute(interaction) {
 		`${randomType1} is overrated`,
 		`${randomType1} is underrated`,
 		`Can we rework ${randomType1} please`,
-
 	];
 	const randomVariation =
 		variations[Math.floor(Math.random() * variations.length)];

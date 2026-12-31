@@ -1,12 +1,15 @@
 import { SlashCommandBuilder } from "discord.js";
+import { useServerEmojis } from "../utils/emoji";
 
 export const data = new SlashCommandBuilder()
 	.setName("gossip")
 	.setDescription("so true")
-	.addStringOption(option =>
-		option.setName("name")
+	.addStringOption((option) =>
+		option
+			.setName("name")
 			.setDescription("Gossip about a specific person")
-			.setRequired(false));
+			.setRequired(false),
+	);
 
 const names = [
 	"torterrable",
@@ -41,31 +44,81 @@ const names = [
 	"katbor",
 	"esna",
 	"kingz",
-  "strongdonk",
-  "vinper",
-  "slowplaying",
-  "sir smithy",
-  "hippo",
-  "improvise"
-
+	"strongdonk",
+	"vinper",
+	"slowplaying",
+	"sir smithy",
+	"hippo",
+	"improvise",
 ];
 
 const synergies = [
-  "normal", "grass", "fire", "water", "electric", "fighting", 
-  "psychic", "dark", "steel", "ground", "poison", "dragon", 
-  "field", "monster", "human", "aquatic", "bug", "flying", 
-  "flora", "rock", "ghost", "fairy", "ice", "fossil", "sound", 
-  "artificial", "light", "wild", "baby", "amorphous"
+	"normal",
+	"grass",
+	"fire",
+	"water",
+	"electric",
+	"fighting",
+	"psychic",
+	"dark",
+	"steel",
+	"ground",
+	"poison",
+	"dragon",
+	"field",
+	"monster",
+	"human",
+	"aquatic",
+	"bug",
+	"flying",
+	"flora",
+	"rock",
+	"ghost",
+	"fairy",
+	"ice",
+	"fossil",
+	"sound",
+	"artificial",
+	"light",
+	"wild",
+	"baby",
+	"amorphous",
 ];
 
 const items = [
-  "Reapers Cloth", "Ability Shield", "Nomicon", "Powerlens", "Heavy Duty Boots", 
-  "Souldew", "Stones", "X-Ray", "Razor Fang", "Gracidae", "Punching Gloves", 
-  "Loaded Dice", "Muscle Band", "Blue Orb", "Smokeball", "Razor Claw", 
-  "Widelens", "Fluffy Tail *cough* Goggles", "Scope Lens", "Max Revive", "Sticky Barb", 
-  "Star Dust", "Flame Orb", "Deep Sea Tooth", "Green Orb", "Pokedoll", 
-  "Rocky Helmet", "AV", "Shiny Charm", "Shell Bell", "Protective Pads", "King's Rock", 
-  "Aqua Egg"
+	"Reapers Cloth",
+	"Ability Shield",
+	"Nomicon",
+	"Powerlens",
+	"Heavy Duty Boots",
+	"Souldew",
+	"Stones",
+	"X-Ray",
+	"Razor Fang",
+	"Gracidae",
+	"Punching Gloves",
+	"Loaded Dice",
+	"Muscle Band",
+	"Blue Orb",
+	"Smokeball",
+	"Razor Claw",
+	"Widelens",
+	"Fluffy Tail *cough* Goggles",
+	"Scope Lens",
+	"Max Revive",
+	"Sticky Barb",
+	"Star Dust",
+	"Flame Orb",
+	"Deep Sea Tooth",
+	"Green Orb",
+	"Pokedoll",
+	"Rocky Helmet",
+	"AV",
+	"Shiny Charm",
+	"Shell Bell",
+	"Protective Pads",
+	"King's Rock",
+	"Aqua Egg",
 ];
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -84,7 +137,7 @@ export async function execute(interaction) {
 	const randomName = nameOption ? nameOption : pick(names);
 	const [randomSynergy1, randomSynergy2] = pickTwo(synergies);
 	const [randomItem1, randomItem2] = pickTwo(items);
-	
+
 	const variations = [
 		`Go listen to:  https://www.youtube.com/watch?v=3LY2g4skDQM&list=RD3LY2g4skDQM&start_radio=1 NOW <:sandshrew4prez:1449853290207645716>`,
 		`${randomName} should go live`,
@@ -161,9 +214,9 @@ export async function execute(interaction) {
 		`I would never ban ${randomName} for playing ${randomSynergy1} <:snorlaxsideeye:1429987764924846160>`,
 		`Stop it. <:youwhat:1416513101607600279>`,
 		`<:BoomPants:1443728658262130800>`,
-    `can we talk about the geopolitical and economic state of the world right now`
+		`can we talk about the geopolitical and economic state of the world right now`,
 	];
-	
+
 	const randomVariation = pick(variations);
-	await interaction.reply(randomVariation);
+	await interaction.reply(useServerEmojis(randomVariation, interaction.guild));
 }

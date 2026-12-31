@@ -1,328 +1,307 @@
-import { 
-  SlashCommandBuilder
-} from 'discord.js';
-import type { 
-  CommandInteraction, 
-  GuildMember 
-} from 'discord.js';
-import https from 'node:https';
+import type {
+	ChatInputCommandInteraction,
+	CommandInteraction,
+	GuildMember,
+} from "discord.js";
+import { MessageFlags, SlashCommandBuilder } from "discord.js";
+import { getFocusStats, saveFocusSession } from "../services/focusService";
+import { savePokemonCatch } from "../services/pokemonService";
+import { fetchJson } from "../utils/web";
 
 interface PokeAPIResponse {
-  name: string;
-  weight: number;
-  sprites: {
-    other: {
-      'official-artwork': {
-        front_default: string | null;
-        front_shiny: string | null;
-      };
-    };
-  };
+	name: string;
+	weight: number;
+	sprites: {
+		other: {
+			"official-artwork": {
+				front_default: string | null;
+				front_shiny: string | null;
+			};
+		};
+	};
 }
 
 // Store active focus sessions with start time
-const activeFocusSessions = new Map<string, { timeout: NodeJS.Timeout; startTime: number }>();
+const activeFocusSessions = new Map<
+	string,
+	{ timeout: NodeJS.Timeout; startTime: number }
+>();
 
-module.exports = {
-  data: new SlashCommandBuilder()
-    .setName('focus')
-    .setDescription('Focus commands')
-    .addSubcommand(subcommand =>
-      subcommand
-        .setName('start')
-        .setDescription('Time yourself out from all channels for 90min!')
-    )
-    .addSubcommand(subcommand =>
-      subcommand
-        .setName('end')
-        .setDescription('End your time-out session early')
-    )
-    .addSubcommand(subcommand =>
-      subcommand
-        .setName('status')
-        .setDescription('Shows remaining minutes of the time-out.')
-    )
-    .addSubcommand(subcommand =>
-      subcommand
-        .setName('stats')
-        .setDescription('View your block statistics')
-    ),
-  
-  async execute(interaction: CommandInteraction) {
-    const subcommand = interaction.options.data[0]?.name;
+export const data = new SlashCommandBuilder()
+	.setName("focus")
+	.setDescription("Focus commands")
+	.addSubcommand((subcommand) =>
+		subcommand
+			.setName("start")
+			.setDescription("Time yourself out from all channels for 90min!"),
+	)
+	.addSubcommand((subcommand) =>
+		subcommand.setName("end").setDescription("End your time-out session early"),
+	)
+	.addSubcommand((subcommand) =>
+		subcommand
+			.setName("status")
+			.setDescription("Shows remaining minutes of the time-out."),
+	)
+	.addSubcommand((subcommand) =>
+		subcommand.setName("stats").setDescription("View your block statistics"),
+	);
 
-    if (subcommand === 'status') {
-      return handleStatus(interaction);
-    }
+export async function execute(interaction: ChatInputCommandInteraction) {
+	const subcommand = interaction.options.getSubcommand();
 
-    if (subcommand === 'start') {
-      return handleStart(interaction);
-    }
+	if (subcommand === "status") {
+		return handleStatus(interaction);
+	}
 
-    if (subcommand === 'end') {
-      return handleEnd(interaction);
-    }
+	if (subcommand === "start") {
+		return handleStart(interaction);
+	}
 
-    if (subcommand === 'stats') {
-      return handleStats(interaction);
-    }
-  }
-};
+	if (subcommand === "end") {
+		return handleEnd(interaction);
+	}
+
+	if (subcommand === "stats") {
+		return handleStats(interaction);
+	}
+}
 
 async function handleStatus(interaction: CommandInteraction) {
-  const userId = interaction.user.id;
-  const guildId = interaction.guild?.id;
-  const sessionKey = `${guildId}-${userId}`;
+	const userId = interaction.user.id;
+	const guildId = interaction.guild?.id;
+	const sessionKey = `${guildId}-${userId}`;
 
-  const session = activeFocusSessions.get(sessionKey);
+	const session = activeFocusSessions.get(sessionKey);
 
-  if (!session) {
-    return interaction.reply({ 
-      content: 'No active block.', 
-      ephemeral: true 
-    });
-  }
+	if (!session) {
+		return interaction.reply({
+			content: "No active block.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 
-  const elapsed = Date.now() - session.startTime;
-  const remaining = (90 * 60 * 1000) - elapsed;
-  const minutesLeft = Math.ceil(remaining / 60000);
+	const elapsed = Date.now() - session.startTime;
+	const remaining = 90 * 60 * 1000 - elapsed;
+	const minutesLeft = Math.ceil(remaining / 60000);
 
-  return interaction.reply({ 
-    content: `Time-out active. ${minutesLeft} minutes remaining.`, 
-    ephemeral: true 
-  });
+	return interaction.reply({
+		content: `Time-out active. ${minutesLeft} minutes remaining.`,
+		flags: MessageFlags.Ephemeral,
+	});
 }
 
 async function handleStart(interaction: CommandInteraction) {
-  if (!interaction.guild || !interaction.member) {
-    return interaction.reply({ 
-      content: 'This command can only be used in a server.', 
-      ephemeral: true 
-    });
-  }
+	if (!interaction.guild || !interaction.member) {
+		return interaction.reply({
+			content: "This command can only be used in a server.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 
-  const member = interaction.member as GuildMember;
-  const userId = interaction.user.id;
-  const guildId = interaction.guild.id;
-  const sessionKey = `${guildId}-${userId}`;
+	const member = interaction.member as GuildMember;
+	const userId = interaction.user.id;
+	const guildId = interaction.guild.id;
+	const sessionKey = `${guildId}-${userId}`;
 
-  if (activeFocusSessions.has(sessionKey)) {
-    return interaction.reply({ 
-      content: 'You already have an active block.', 
-      ephemeral: true 
-    });
-  }
+	if (activeFocusSessions.has(sessionKey)) {
+		return interaction.reply({
+			content: "You already have an active block.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 
-  const timeoutRole = interaction.guild.roles.cache.find(
-    role => role.name === 'Focus Mode'
-  );
+	const timeoutRole = interaction.guild.roles.cache.find(
+		(role) => role.name === "Focus Mode",
+	);
 
-  if (!timeoutRole) {
-    return interaction.reply({ 
-      content: 'The Focus Mode role is not set up. Contact an administrator.', 
-      ephemeral: true 
-    });
-  }
+	if (!timeoutRole) {
+		return interaction.reply({
+			content: "The Focus Mode role is not set up. Contact an administrator.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 
-  try {
-    await member.roles.add(timeoutRole);
+	try {
+		await member.roles.add(timeoutRole);
 
-    await interaction.reply({ 
-      content: 'Block activated for 90 minutes. You cannot interact on the server.',
-      ephemeral: false 
-    });
+		await interaction.reply({
+			content:
+				"Block activated for 90 minutes. You cannot interact on the server.",
+		});
 
-    const timeout = setTimeout(async () => {
-      try {
-        await member.roles.remove(timeoutRole);
+		const channel = interaction.channel?.isSendable()
+			? interaction.channel
+			: null;
 
-        const { saveFocusSession } = require('../services/focusService');
-        await saveFocusSession(userId, 90);
-        
-        const randomPokemonId = Math.floor(Math.random() * 1025) + 1;   
-        const isShiny = Math.random() < (1 / 10);
+		const timeout = setTimeout(
+			async () => {
+				try {
+					await member.roles.remove(timeoutRole);
 
-        let sightingMessage = `<@${userId}> You can interact on the server again!\n`;
+					await saveFocusSession(userId, 90);
 
-        try {
-          const pokeData = await fetchPokeAPI(`https://pokeapi.co/api/v2/pokemon/${randomPokemonId}`) as PokeAPIResponse;
-          const pokemonName = pokeData.name.charAt(0).toUpperCase() + pokeData.name.slice(1);
-          const weight = pokeData.weight / 10; // converts to kg
+					const randomPokemonId = Math.floor(Math.random() * 1025) + 1;
+					const isShiny = Math.random() < 1 / 10;
 
-          if (isShiny) {
-            const imageUrl = pokeData.sprites.other['official-artwork'].front_shiny;
+					let sightingMessage = `<@${userId}> You can interact on the server again!\n`;
 
-            sightingMessage += `Oh! You sighted a shiny ${pokemonName}! It was added to your collection. Weight: ${weight}kg`;
+					try {
+						const pokeData = (await fetchJson(
+							`https://pokeapi.co/api/v2/pokemon/${randomPokemonId}`,
+						)) as PokeAPIResponse;
+						const pokemonName =
+							pokeData.name.charAt(0).toUpperCase() + pokeData.name.slice(1);
+						const weight = pokeData.weight / 10; // converts to kg
 
-            try {
-              const { savePokemonCatch } = require('../services/pokemonService');
-              await savePokemonCatch(userId, {
-                pokemonId: randomPokemonId,
-                pokemonName,
-                weight,
-                imageUrl,
-                caughtAt: new Date()
-              });
-            } catch (dbError) {
-              console.error('Failed to save shiny Pokémon:', dbError);
-              sightingMessage += ' (Failed to save to collection)';
-            }
+						if (isShiny) {
+							const imageUrl =
+								pokeData.sprites.other["official-artwork"].front_shiny;
 
-            await interaction.channel?.send({
-              content: sightingMessage,
-              files: imageUrl ? [imageUrl] : []
-            });
-          } else {
-            const imageUrl = pokeData.sprites.other['official-artwork'].front_default;
-            
-            sightingMessage += `Oh! You sighted a ${pokemonName}. Well done Trainer! Weight: ${weight}kg`;
+							sightingMessage += `Oh! You sighted a shiny ${pokemonName}! It was added to your collection. Weight: ${weight}kg`;
 
-            await interaction.channel?.send({
-              content: sightingMessage,
-              files: imageUrl ? [imageUrl] : []
-            });
-          }
-        } catch (pokeError) {
-          console.error('Failed to fetch Pokémon data:', pokeError);
-          sightingMessage += 'Oh! You sighted a Pokémon...but it got away!';
-          
-          await interaction.channel?.send({
-            content: sightingMessage
-          });
-        } 
+							try {
+								await savePokemonCatch(userId, {
+									pokemonId: randomPokemonId,
+									pokemonName,
+									weight,
+									imageUrl,
+									caughtAt: new Date(),
+								});
+							} catch (dbError) {
+								console.error("Failed to save shiny Pokémon:", dbError);
+								sightingMessage += " (Failed to save to collection)";
+							}
 
-        activeFocusSessions.delete(sessionKey);
-      } catch (error) {
-        console.error('Error completing focus session:', error);
-        
-        try {
-          await member.roles.remove(timeoutRole);
-        } catch (roleError) {
-          console.error('Error removing focus role:', roleError);
-        }
-        
-        activeFocusSessions.delete(sessionKey);
-      }
-    }, 90 * 60 * 1000);
+							await channel?.send({
+								content: sightingMessage,
+								files: imageUrl ? [imageUrl] : [],
+							});
+						} else {
+							const imageUrl =
+								pokeData.sprites.other["official-artwork"].front_default;
 
-    activeFocusSessions.set(sessionKey, { 
-      timeout, 
-      startTime: Date.now() 
-    });
+							sightingMessage += `Oh! You sighted a ${pokemonName}. Well done Trainer! Weight: ${weight}kg`;
 
-  } catch (error) {
-    console.error('Error starting focus session:', error);
-    return interaction.reply({ 
-      content: 'Failed to start block.', 
-      ephemeral: true 
-    });
-  }
+							await channel?.send({
+								content: sightingMessage,
+								files: imageUrl ? [imageUrl] : [],
+							});
+						}
+					} catch (pokeError) {
+						console.error("Failed to fetch Pokémon data:", pokeError);
+						sightingMessage += "Oh! You sighted a Pokémon...but it got away!";
+
+						await channel?.send({
+							content: sightingMessage,
+						});
+					}
+
+					activeFocusSessions.delete(sessionKey);
+				} catch (error) {
+					console.error("Error completing focus session:", error);
+
+					try {
+						await member.roles.remove(timeoutRole);
+					} catch (roleError) {
+						console.error("Error removing focus role:", roleError);
+					}
+
+					activeFocusSessions.delete(sessionKey);
+				}
+			},
+			90 * 60 * 1000,
+		);
+
+		activeFocusSessions.set(sessionKey, {
+			timeout,
+			startTime: Date.now(),
+		});
+	} catch (error) {
+		console.error("Error starting focus session:", error);
+		return interaction.reply({
+			content: "Failed to start block.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 }
 
 async function handleEnd(interaction: CommandInteraction) {
-  if (!interaction.guild || !interaction.member) {
-    return interaction.reply({ 
-      content: 'This command can only be used in a server.', 
-      ephemeral: true 
-    });
-  }
+	if (!interaction.guild || !interaction.member) {
+		return interaction.reply({
+			content: "This command can only be used in a server.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 
-  const member = interaction.member as GuildMember;
-  const userId = interaction.user.id;
-  const guildId = interaction.guild.id;
-  const sessionKey = `${guildId}-${userId}`;
+	const member = interaction.member as GuildMember;
+	const userId = interaction.user.id;
+	const guildId = interaction.guild.id;
+	const sessionKey = `${guildId}-${userId}`;
 
-  const session = activeFocusSessions.get(sessionKey);
+	const session = activeFocusSessions.get(sessionKey);
 
-  if (!session) {
-    return interaction.reply({ 
-      content: 'No active block to end.', 
-      ephemeral: true 
-    });
-  }
+	if (!session) {
+		return interaction.reply({
+			content: "No active block to end.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 
-  const timeoutRole = interaction.guild.roles.cache.find(
-    role => role.name === 'Focus Mode'
-  );
+	const timeoutRole = interaction.guild.roles.cache.find(
+		(role) => role.name === "Focus Mode",
+	);
 
-  if (!timeoutRole) {
-    return interaction.reply({ 
-      content: 'The Focus Mode role is not set up. Contact an administrator.', 
-      ephemeral: true 
-    });
-  }
+	if (!timeoutRole) {
+		return interaction.reply({
+			content: "The Focus Mode role is not set up. Contact an administrator.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 
-  try {
-    clearTimeout(session.timeout);
-    await member.roles.remove(timeoutRole);
+	try {
+		clearTimeout(session.timeout);
+		await member.roles.remove(timeoutRole);
 
-    // Calculate actual time focused
-    const elapsed = Date.now() - session.startTime;
-    const minutesFocused = Math.floor(elapsed / 60000);
+		// Calculate actual time focused
+		const elapsed = Date.now() - session.startTime;
+		const minutesFocused = Math.floor(elapsed / 60000);
 
-    const { saveFocusSession } = require('../services/focusService');
-    await saveFocusSession(userId, minutesFocused);
+		await saveFocusSession(userId, minutesFocused);
 
-    activeFocusSessions.delete(sessionKey);
+		activeFocusSessions.delete(sessionKey);
 
-    return interaction.reply({ 
-      content: `Block ended. You timed yourself out for ${minutesFocused} minutes.`,
-      ephemeral: false 
-    });
-
-  } catch (error) {
-    console.error('Error ending focus session:', error);
-    return interaction.reply({ 
-      content: 'Failed to end focus session.', 
-      ephemeral: true 
-    });
-  }
+		return interaction.reply({
+			content: `Block ended. You timed yourself out for ${minutesFocused} minutes.`,
+		});
+	} catch (error) {
+		console.error("Error ending focus session:", error);
+		return interaction.reply({
+			content: "Failed to end focus session.",
+			flags: MessageFlags.Ephemeral,
+		});
+	}
 }
 
 async function handleStats(interaction: CommandInteraction) {
-  await interaction.deferReply();
-  
-  try {
-    const { getFocusStats } = require('../services/focusService');
-    const stats = await getFocusStats(interaction.user.id);
-    
-    if (!stats) {
-      return interaction.editReply('No blocks yet.');
-    }
+	await interaction.deferReply();
 
-    const totalHours = (stats.totalMinutes / 60).toFixed(1);
-    
-    return interaction.editReply(
-      `Statistics\n
+	try {
+		const stats = await getFocusStats(interaction.user.id);
+
+		if (!stats) {
+			return interaction.editReply("No blocks yet.");
+		}
+
+		const totalHours = (stats.totalMinutes / 60).toFixed(1);
+
+		return interaction.editReply(
+			`Statistics\n
        Sessions completed: ${stats.sessionCount}\n
-       Total hours timed-out: ${totalHours}`
-    );
-    
-  } catch (error) {
-    console.error('Error:', error);
-    return interaction.editReply('Error loading focus stats.');
-  }
-}
-
-function fetchPokeAPI(url: string): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const options = {
-      headers: {
-        'User-Agent': 'discord bot - focus command'
-      }
-    };
-    https.get(url, options, (res) => {
-      let data = '';
-      res.on('data', (chunk) => {
-        data += chunk;
-      });
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(data));
-        } catch (e) {
-          reject(e);
-        }
-      });
-    }).on('error', reject);
-  });
+       Total hours timed-out: ${totalHours}`,
+		);
+	} catch (error) {
+		console.error("Error:", error);
+		return interaction.editReply("Error loading focus stats.");
+	}
 }

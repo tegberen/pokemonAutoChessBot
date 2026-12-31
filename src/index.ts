@@ -1,32 +1,41 @@
-import { Client, Collection, Events, GatewayIntentBits } from "discord.js";
-import dotenv from "dotenv";
-import Mongoose from "mongoose";
 import fs from "node:fs";
 import path from "node:path";
-import http from 'http';
-import { cleanupFocusModeSessions } from './utils/focusCleanup';
+import {
+	Client,
+	Collection,
+	Events,
+	GatewayIntentBits,
+	MessageFlags,
+} from "discord.js";
+import dotenv from "dotenv";
+import http from "http";
+import Mongoose from "mongoose";
+import { cleanupFocusModeSessions } from "./utils/focusCleanup";
 
 dotenv.config();
 
-process.on('unhandledRejection', (error) => {
-    console.error('Unhandled rejection:', error);
+process.on("unhandledRejection", (error) => {
+	console.error("Unhandled rejection:", error);
 });
 
 const client = new Client({
+	// user input is echoed back by some commands: never ping roles or everyone
+	allowedMentions: { parse: ["users"] },
 	intents: [
 		GatewayIntentBits.Guilds,
 		GatewayIntentBits.GuildMessages,
-    	GatewayIntentBits.GuildMessageReactions,
+		GatewayIntentBits.GuildMessageReactions,
 		GatewayIntentBits.GuildMembers,
 	],
 }) as ClientWithCommands;
 
-if (process.env.MONGO_URI) {
-  Mongoose.connect(process.env.MONGO_URI)
-    .then(() => console.log('Connected to MongoDB'))
-    .catch(err => console.log('MongoDB not connected:', err.message));
+const mongoUri = process.env.MONGODB_URI ?? process.env.MONGO_URI;
+if (mongoUri) {
+	Mongoose.connect(mongoUri)
+		.then(() => console.log("Connected to MongoDB"))
+		.catch((err) => console.log("MongoDB not connected:", err.message));
 } else {
-  console.log('Skip Mongo');
+	console.log("Skip Mongo");
 }
 
 interface ClientWithCommands extends Client {
@@ -62,31 +71,35 @@ client.on(Events.InteractionCreate, async (interaction) => {
 		await command.execute(interaction);
 	} catch (error) {
 		console.error(error);
-    try {
-        const reply = { content: "There was an error while executing this command!", ephemeral: true };
-        if (interaction.deferred || interaction.replied) {
-            await interaction.editReply(reply);
-        } else {
-            await interaction.reply(reply);
-        }
-    } catch (replyError) {
-        console.error('Could not send error reply:', replyError); // log it, don't crash
-    }
+		try {
+			const reply = {
+				content: "There was an error while executing this command!",
+				flags: MessageFlags.Ephemeral as const,
+			};
+			if (interaction.deferred || interaction.replied) {
+				await interaction.editReply(reply.content);
+			} else {
+				await interaction.reply(reply);
+			}
+		} catch (replyError) {
+			console.error("Could not send error reply:", replyError); // log it, don't crash
+		}
 	}
 });
 
 console.log("Logging in...");
-client.login(process.env.BOT_TOKEN)
-  .then(() => console.log("Logged in!"))
-  .catch(err => console.error("Could not log in:", err));
+client
+	.login(process.env.BOT_TOKEN)
+	.then(() => console.log("Logged in!"))
+	.catch((err) => console.error("Could not log in:", err));
 
 // simple http server?
 const PORT = process.env.PORT || 3000;
 const server = http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/plain' });
-  res.end('Discord bot works?!');
+	res.writeHead(200, { "Content-Type": "text/plain" });
+	res.end("Discord bot works?!");
 });
 
 server.listen(PORT, () => {
-  console.log(` ... running on port ${PORT}`);
+	console.log(` ... running on port ${PORT}`);
 });

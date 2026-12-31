@@ -1,12 +1,12 @@
-import { SlashCommandBuilder } from 'discord.js';
+import { SlashCommandBuilder } from "discord.js";
 
 export const data = new SlashCommandBuilder()
-  .setName('prayer')
-  .setDescription('me olmec, you praying');
+	.setName("prayer")
+	.setDescription("me olmec, you praying");
 
 export async function execute(interaction: any) {
-  await interaction.reply({
-    content: `Our Curry, who art in France,\n
+	await interaction.reply({
+		content: `Our Curry, who art in France,\n
 hallowed be thy username,\n
 thy patch notes come,\n
 thy will be broken,\n
@@ -21,5 +21,5 @@ For thine is the creator of Pokémon autochess,\n
 and the balancer, and the developer,\n
 for ever and ever.\n
 Amen`,
-  });
+	});
 }
