@@ -50,9 +50,58 @@ export async function replyWithPicture(
 	});
 }
 
-export async function findAnimalPhoto(animal: string): Promise<string | null> {
+export const PHOTO_GROUPS = {
+	fish: ["Actinopterygii", "Animalia", "Mollusca"],
+	birds: ["Aves"],
+	wildlife: [
+		"Mammalia",
+		"Reptilia",
+		"Amphibia",
+		"Aves",
+		"Insecta",
+		"Arachnida",
+		"Mollusca",
+		"Actinopterygii",
+		"Animalia",
+	],
+};
+
+// iNaturalist's rank level of a class, anything broader is a collage of animals
+const BROADEST_RANK_LEVEL = 50;
+
+function words(text = "") {
+	return text
+		.toLowerCase()
+		.replace(/['’]/g, "")
+		.split(/[^\p{L}]+/u)
+		.filter(Boolean);
+}
+
+function namesTheAnimal(name: string | undefined, animal: string) {
+	const found = words(name);
+	return words(animal).every((word) =>
+		found.some(
+			(other) =>
+				other === word || other === `${word}s` || other === `${word}es`,
+		),
+	);
+}
+
+export async function findAnimalPhoto(
+	animal: string,
+	groups: readonly string[],
+): Promise<string | null> {
 	const taxa = await fetchJson<any>(
-		`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(animal)}&photos=true&per_page=1`,
+		`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(animal)}&photos=true&per_page=30`,
 	).catch(() => null);
-	return taxa?.results?.[0]?.default_photo?.medium_url ?? null;
+	const match = taxa?.results?.find(
+		(taxon: any) =>
+			taxon.default_photo &&
+			taxon.rank_level <= BROADEST_RANK_LEVEL &&
+			groups.includes(taxon.iconic_taxon_name) &&
+			[taxon.matched_term, taxon.preferred_common_name, taxon.name].some(
+				(name) => namesTheAnimal(name, animal),
+			),
+	);
+	return match?.default_photo.medium_url ?? null;
 }

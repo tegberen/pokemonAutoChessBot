@@ -9,6 +9,7 @@ import {
 } from "../../data/animals";
 import {
 	findAnimalPhoto,
+	PHOTO_GROUPS,
 	replyWithPicture,
 	replyWithShinyCatch,
 	replyWithTreasure,
@@ -42,7 +43,7 @@ export async function execute(interaction: any) {
 		);
 		const range = fishWeightRange(animal);
 		const weight = formatWeight(randomInt(range.min, range.max));
-		const photo = await findAnimalPhoto(animal);
+		const photo = await findAnimalPhoto(animal, PHOTO_GROUPS.fish);
 		const fallback = `You legally and ethically caught a ${animal}, it weighs ${weight}`;
 		if (!photo) return await interaction.editReply(fallback);
 

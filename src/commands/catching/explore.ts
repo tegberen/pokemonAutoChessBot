@@ -2,6 +2,7 @@ import { EmbedBuilder, SlashCommandBuilder } from "discord.js";
 import { exploreList, explorePokemon } from "../../data/animals";
 import {
 	findAnimalPhoto,
+	PHOTO_GROUPS,
 	replyWithPicture,
 	replyWithShinyCatch,
 } from "../../lib/catching";
@@ -27,7 +28,7 @@ export async function execute(interaction: any) {
 		const animal = pick(exploreList);
 		const range = wildlifeWeightRange(animal);
 		const weight = formatWeight(randomInt(range.min, range.max));
-		const photo = await findAnimalPhoto(animal);
+		const photo = await findAnimalPhoto(animal, PHOTO_GROUPS.wildlife);
 		const fallback = `You explored the wilderness and found a ${animal}, it weighs ${weight}`;
 		if (!photo) return await interaction.editReply(fallback);
 

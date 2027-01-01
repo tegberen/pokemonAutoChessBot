@@ -8,6 +8,7 @@ import {
 } from "../../data/animals";
 import {
 	findAnimalPhoto,
+	PHOTO_GROUPS,
 	replyWithPicture,
 	replyWithShinyCatch,
 } from "../../lib/catching";
@@ -36,7 +37,7 @@ export async function execute(interaction: any) {
 		const animal = pick(birdList);
 		const range = birdWeightRange(animal);
 		const weight = formatWeight(randomInt(range.min, range.max));
-		const photo = await findAnimalPhoto(animal);
+		const photo = await findAnimalPhoto(animal, PHOTO_GROUPS.birds);
 		const fallback = `You went birdwatching and saw a ${animal}, it weighs ${weight}`;
 		if (!photo) return await interaction.editReply(fallback);
 
